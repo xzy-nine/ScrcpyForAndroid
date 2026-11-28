@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 plugins {
     id("com.android.library")
     alias(libs.plugins.kotlin.compose)
@@ -5,7 +7,12 @@ plugins {
 
 android {
     namespace = "io.github.miuzarte.scrcpyforandroid"
-    compileSdk = libs.versions.compileSdk.get().toInt()
+    compileSdk {
+        version =
+            release(libs.versions.compileSdk.get().toInt()) {
+                minorApiLevel = libs.versions.compileSdkMinor.get().toInt()
+            }
+    }
 
     defaultConfig {
         minSdk = 26
@@ -33,8 +40,10 @@ android {
         }
     }
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
+        // miuix-nav 0.9.5 / miuix-ui 0.9.5 的发布字节码 major=65（Java 21）；
+        // 内联要求依赖类目标不高于使用方目标，故此处与 Kotlin jvmTarget 同为 21。
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
     }
     buildFeatures {
         compose = true
@@ -50,6 +59,12 @@ android {
     buildToolsVersion = "36.0.0"
 }
 
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_21)
+    }
+}
+
 dependencies {
     implementation(project(":base"))
     implementation(project(":data"))
@@ -62,12 +77,12 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.material3)
     implementation(libs.androidx.compose.material.icons.extended)
-    implementation(libs.androidx.navigation3.runtime)
     implementation(libs.material)
     implementation(libs.miuix.ui)
     implementation(libs.miuix.preference)
     implementation(libs.miuix.icons)
-    implementation(libs.miuix.navigation3.ui)
+    // miuix-nav：KMP 导航运行时（返回栈、路由 DSL、predictive back）
+    implementation(libs.miuix.nav)
     implementation(libs.reorderable)
     implementation(libs.gson)
     implementation(libs.kotlinx.coroutines.core)
