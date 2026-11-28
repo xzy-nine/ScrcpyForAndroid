@@ -7,13 +7,6 @@ plugins {
 
 android {
     namespace = "io.github.miuzarte.scrcpyforandroid"
-    compileSdk {
-        version =
-            release(libs.versions.compileSdk.get().toInt()) {
-                minorApiLevel = libs.versions.compileSdkMinor.get().toInt()
-            }
-    }
-
     defaultConfig {
         minSdk = 26
 
