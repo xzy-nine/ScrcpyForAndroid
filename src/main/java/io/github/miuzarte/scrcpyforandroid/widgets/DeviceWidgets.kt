@@ -55,6 +55,24 @@ private object UiMotionActions {
     const val CANCEL = 3
 }
 
+
+/**
+ * 输入法桥接参数。
+ *
+ * 画面层与触摸层都需要同一组输入法回调，收成一个对象传给两者，避免同一份参数在两层各写一遍。
+ *
+ * @param requestToken 非 0 时弹出软键盘；值变化即重新请求
+ * @param onCommitText 提交文本
+ * @param onDeleteSurrounding 删除光标前后的字符
+ * @param onKeyEvent 按键事件；返回 true 表示已消费
+ */
+data class ImeBridge(
+    val requestToken: Int = 0,
+    val onCommitText: (suspend (String) -> Unit)? = null,
+    val onDeleteSurrounding: (suspend (beforeLength: Int, afterLength: Int) -> Unit)? = null,
+    val onKeyEvent: (suspend (KeyEvent) -> Boolean)? = null,
+)
+
 /**
  * FullscreenControlScreen
  *
@@ -76,14 +94,9 @@ fun FullscreenControlScreen(
     session: ScrcpySessionInfo,
     scrcpySession: Scrcpy.Session?,
     onDismiss: () -> Unit,
-    showDebugInfo: Boolean,
-    currentFps: Float,
     enableBackHandler: Boolean = true,
     onInjectTouch: (action: Int, pointerId: Long, x: Int, y: Int, pressure: Float, buttons: Int) -> Unit,
-    imeRequestToken: Int = 0,
-    onImeCommitText: (suspend (String) -> Unit)? = null,
-    onImeDeleteSurroundingText: (suspend (beforeLength: Int, afterLength: Int) -> Unit)? = null,
-    onImeKeyEvent: (suspend (KeyEvent) -> Boolean)? = null,
+    ime: ImeBridge = ImeBridge(),
 ) {
     var touchAreaSize by remember { mutableStateOf(IntSize.Zero) }
     val activePointerIds = remember { linkedSetOf<Int>() }
@@ -287,46 +300,10 @@ fun FullscreenControlScreen(
             ScrcpyVideoSurface(
                 modifier = Modifier.fillMaxSize(),
                 session = session,
-                imeRequestToken = imeRequestToken,
-                onImeCommitText = onImeCommitText,
-                onImeDeleteSurroundingText = onImeDeleteSurroundingText,
-                onImeKeyEvent = onImeKeyEvent,
+                ime = ime,
             )
         }
 
-        if (showDebugInfo) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(start = UiSpacing.CardContent, top = UiSpacing.CardContent)
-                    .background(Color.Black.copy(alpha = 0.5f))
-                    .padding(horizontal = UiSpacing.CardContent, vertical = UiSpacing.Medium),
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(UiSpacing.Tiny)) {
-                    Text(
-                        text = "分辨率: ${session.width}x${session.height}",
-                        color = Color.White,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = "FPS: ${String.format(Locale.ROOT, "%.1f", currentFps.coerceAtLeast(0f))}",
-                        color = Color.White,
-                        fontSize = 13.sp,
-                    )
-                    Text(
-                        text = "触点: $activeTouchCount",
-                        color = Color.White,
-                        fontSize = 13.sp,
-                    )
-                    if (activeTouchDebug.isNotEmpty()) Text(
-                        text = activeTouchDebug,
-                        color = Color.White,
-                        fontSize = 13.sp,
-                    )
-                }
-            }
-        }
     }
 }
 
@@ -353,10 +330,7 @@ fun FullscreenControlScreen(
 private fun ScrcpyVideoSurface(
     modifier: Modifier,
     session: ScrcpySessionInfo?,
-    imeRequestToken: Int = 0,
-    onImeCommitText: (suspend (String) -> Unit)? = null,
-    onImeDeleteSurroundingText: (suspend (beforeLength: Int, afterLength: Int) -> Unit)? = null,
-    onImeKeyEvent: (suspend (KeyEvent) -> Boolean)? = null,
+    ime: ImeBridge = ImeBridge(),
 ) {
     var currentSurface by remember { mutableStateOf<Surface?>(null) }
     var currentSurfaceView by remember { mutableStateOf<ScrcpyInputSurfaceView?>(null) }
@@ -377,8 +351,8 @@ private fun ScrcpyVideoSurface(
         }
     }
 
-    LaunchedEffect(imeRequestToken, currentSurfaceView) {
-        if (imeRequestToken == 0) return@LaunchedEffect
+    LaunchedEffect(ime.requestToken, currentSurfaceView) {
+        if (ime.requestToken == 0) return@LaunchedEffect
         val surfaceView = currentSurfaceView ?: return@LaunchedEffect
         surfaceView.setCommitTextEnabled(true)
         io.github.miuzarte.scrcpyforandroid.services.LocalInputService.showSoftKeyboard(surfaceView)
@@ -400,7 +374,7 @@ private fun ScrcpyVideoSurface(
                 currentSurfaceView = this
                 inputCallbacks = object : ScrcpyInputSurfaceView.InputCallbacks {
                     override fun handleKeyEvent(event: KeyEvent): Boolean {
-                        val handler = onImeKeyEvent ?: return false
+                        val handler = ime.onKeyEvent ?: return false
                         ioScope.launch {
                             handler(event)
                         }
@@ -408,7 +382,7 @@ private fun ScrcpyVideoSurface(
                     }
 
                     override fun handleCommitText(text: CharSequence): Boolean {
-                        val handler = onImeCommitText ?: return false
+                        val handler = ime.onCommitText ?: return false
                         ioScope.launch {
                             handler(text.toString())
                         }
@@ -419,7 +393,7 @@ private fun ScrcpyVideoSurface(
                         beforeLength: Int,
                         afterLength: Int
                     ): Boolean {
-                        val handler = onImeDeleteSurroundingText ?: return false
+                        val handler = ime.onDeleteSurrounding ?: return false
                         ioScope.launch {
                             handler(beforeLength, afterLength)
                         }
@@ -458,7 +432,7 @@ private fun ScrcpyVideoSurface(
             }
         },
         update = { view ->
-            if (imeRequestToken == 0) {
+            if (ime.requestToken == 0) {
                 view.setCommitTextEnabled(false)
             }
         },

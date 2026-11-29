@@ -10,15 +10,6 @@
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
 
     <application>
-        <activity
-            android:name=".pages.ShortcutLaunchActivity"
-            android:configChanges="keyboardHidden|orientation|screenSize|smallestScreenSize"
-            android:exported="false"
-            android:resizeableActivity="true"
-            android:supportsPictureInPicture="true"
-            android:taskAffinity="io.github.miuzarte.scrcpyforandroid.pages.ShortcutLaunchActivity"
-            android:theme="@style/Theme.ScrcpyForAndroid" />
-
         <service
             android:name=".services.AudioForwardingService"
             android:exported="false"
