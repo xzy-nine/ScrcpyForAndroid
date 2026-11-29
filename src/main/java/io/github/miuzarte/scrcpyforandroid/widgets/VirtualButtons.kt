@@ -32,12 +32,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import io.github.miuzarte.scrcpyforandroid.constants.UiAndroidKeycodes
 import io.github.miuzarte.scrcpyforandroid.constants.UiSpacing
 import io.github.miuzarte.scrcpyforandroid.haptics.rememberAppHaptics
 import io.github.miuzarte.scrcpyforandroid.scaffolds.MiuixSpinnerItem
 import io.github.miuzarte.scrcpyforandroid.scaffolds.MiuixSpinnerOption
-import notifyrelay.data.config.ScrcpyDefaults
+import notifyrelay.data.config.VirtualButtonAction
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
@@ -48,137 +47,29 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.overlay.OverlayListPopup
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-enum class VirtualButtonAction(
-    val id: String,
-    val title: String,
-    val icon: ImageVector,
-    val keycode: Int?,
-) {
-    MORE(
-        "more",
-        "更多",
-        Icons.Rounded.MoreVert,
-        null
-    ),
-    HOME(
-        "home",
-        "主页",
-        Icons.Rounded.Home,
-        UiAndroidKeycodes.HOME
-    ),
-    BACK(
-        "back",
-        "返回",
-        Icons.AutoMirrored.Filled.ArrowBack,
-        UiAndroidKeycodes.BACK
-    ),
-    APP_SWITCH(
-        "app_switch",
-        "多任务",
-        Icons.Rounded.Apps,
-        UiAndroidKeycodes.APP_SWITCH
-    ),
-    MENU(
-        "menu",
-        "菜单",
-        Icons.Rounded.Menu,
-        UiAndroidKeycodes.MENU
-    ),
-    NOTIFICATION(
-        "notification",
-        "通知栏",
-        Icons.Rounded.Notifications,
-        UiAndroidKeycodes.NOTIFICATION
-    ),
-    VOLUME_UP(
-        "volume_up",
-        "音量+",
-        Icons.AutoMirrored.Rounded.VolumeUp,
-        UiAndroidKeycodes.VOLUME_UP
-    ),
-    VOLUME_DOWN(
-        "volume_down",
-        "音量-",
-        Icons.AutoMirrored.Rounded.VolumeDown,
-        UiAndroidKeycodes.VOLUME_DOWN
-    ),
-    VOLUME_MUTE(
-        "volume_mute",
-        "静音",
-        Icons.AutoMirrored.Rounded.VolumeOff,
-        UiAndroidKeycodes.VOLUME_MUTE
-    ),
-    POWER(
-        "power",
-        "锁屏",
-        Icons.Rounded.PowerSettingsNew,
-        UiAndroidKeycodes.POWER
-    ),
-    SCREENSHOT(
-        "screenshot",
-        "截图",
-        Icons.Rounded.Screenshot,
-        UiAndroidKeycodes.SYSRQ
-    ),
-    IME(
-        "ime",
-        "输入法",
-        Icons.Rounded.Keyboard,
-        null
-    ),
-    PIP(
-        "pip",
-        "画中画",
-        Icons.Rounded.PictureInPictureAlt,
-        null
-    ),
-}
-
-data class VirtualButtonItem(
-    val action: VirtualButtonAction,
-    val showOutside: Boolean,
-)
-
-object VirtualButtonActions {
-    val all = VirtualButtonAction.entries
-
-    private val byId = all.associateBy { it.id }
-
-    fun parseStoredLayout(raw: String): List<VirtualButtonItem> {
-        if (raw.isBlank()) {
-            return parseStoredLayout(ScrcpyDefaults.VIRTUAL_BUTTONS_LAYOUT)
+internal val VirtualButtonAction.icon: ImageVector
+    get() =
+        when (this) {
+            VirtualButtonAction.MORE -> Icons.Rounded.MoreVert
+            VirtualButtonAction.HOME -> Icons.Rounded.Home
+            VirtualButtonAction.BACK -> Icons.AutoMirrored.Filled.ArrowBack
+            VirtualButtonAction.APP_SWITCH -> Icons.Rounded.Apps
+            VirtualButtonAction.MENU -> Icons.Rounded.Menu
+            VirtualButtonAction.NOTIFICATION -> Icons.Rounded.Notifications
+            VirtualButtonAction.VOLUME_UP -> Icons.AutoMirrored.Rounded.VolumeUp
+            VirtualButtonAction.VOLUME_DOWN -> Icons.AutoMirrored.Rounded.VolumeDown
+            VirtualButtonAction.VOLUME_MUTE -> Icons.AutoMirrored.Rounded.VolumeOff
+            VirtualButtonAction.POWER -> Icons.Rounded.PowerSettingsNew
+            VirtualButtonAction.SCREENSHOT -> Icons.Rounded.Screenshot
+            VirtualButtonAction.IME -> Icons.Rounded.Keyboard
+            VirtualButtonAction.PIP -> Icons.Rounded.PictureInPictureAlt
         }
 
-        val items = raw.split(',').mapNotNull { item ->
-            val parts = item.trim().split(':')
-            if (parts.size != 2) return@mapNotNull null
-            val id = parts[0]
-            val showOutside = parts[1] == "1"
-            val action = byId[id] ?: return@mapNotNull null
-            VirtualButtonItem(action, showOutside)
-        }
-        val existing = items.map { it.action }.toSet()
-        val missing = all.filter { it !in existing }
-        return if (missing.isEmpty()) {
-            items
-        } else {
-            items + missing.map { VirtualButtonItem(it, showOutside = false) }
-        }
-    }
-
-    fun encodeStoredLayout(items: List<VirtualButtonItem>): String {
-        return items.joinToString(",") { item ->
-            "${item.action.id}:${if (item.showOutside) "1" else "0"}"
-        }
-    }
-
-    fun splitLayout(items: List<VirtualButtonItem>): Pair<List<VirtualButtonAction>, List<VirtualButtonAction>> {
-        val outside = items.filter { it.showOutside }.map { it.action }
-        val more = items.filter { !it.showOutside }.map { it.action }
-        return outside to more
-    }
-}
-
+/**
+ * 虚拟按钮的图标映射。
+ *
+ * 按钮标识与 keycode 由 :data 的 [VirtualButtonAction] 定义，图标属于界面层。
+ */
 class VirtualButtonBar(
     private val outsideActions: List<VirtualButtonAction>,
     private val moreActions: List<VirtualButtonAction>,

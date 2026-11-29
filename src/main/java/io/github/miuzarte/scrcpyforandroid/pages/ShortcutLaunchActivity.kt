@@ -50,12 +50,10 @@ import io.github.miuzarte.scrcpyforandroid.scrcpy.Shared.CameraFacing
 import io.github.miuzarte.scrcpyforandroid.scrcpy.Shared.Codec
 import io.github.miuzarte.scrcpyforandroid.scrcpy.Shared.VideoSource
 import io.github.miuzarte.scrcpyforandroid.services.fetchConnectedDeviceInfo
-import io.github.miuzarte.scrcpyforandroid.services.loadDevicePageSettings
-import io.github.miuzarte.scrcpyforandroid.services.loadMainSettings
+import io.github.miuzarte.scrcpyforandroid.services.loadScrcpySettings
 import io.github.miuzarte.scrcpyforandroid.widgets.FullscreenControlScreen
-import io.github.miuzarte.scrcpyforandroid.widgets.VirtualButtonAction
-import io.github.miuzarte.scrcpyforandroid.widgets.VirtualButtonActions
 import io.github.miuzarte.scrcpyforandroid.widgets.VirtualButtonBar
+import notifyrelay.data.config.VirtualButtonAction
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -268,19 +266,18 @@ class ShortcutLaunchActivity : ComponentActivity() {
 
         val hasExtendedParams = intent?.hasExtra(EXTRA_VIDEO_BIT_RATE_MBPS) == true
 
-        val persistedSettings = loadDevicePageSettings()
-        val mainSettings = loadMainSettings()
+        val mainSettings = loadScrcpySettings()
 
         val videoBitRateMbps = if (hasExtendedParams) {
             intent?.getFloatExtra(EXTRA_VIDEO_BIT_RATE_MBPS, ScrcpyDefaults.VIDEO_BIT_RATE_MBPS) ?: ScrcpyDefaults.VIDEO_BIT_RATE_MBPS
         } else {
-            persistedSettings.videoBitRateMbps
+            mainSettings.videoBitrate.toFloatOrNull() ?: ScrcpyDefaults.VIDEO_BIT_RATE_MBPS
         }
 
         val audioBitRateKbps = if (hasExtendedParams) {
             intent?.getIntExtra(EXTRA_AUDIO_BIT_RATE_KBPS, ScrcpyDefaults.AUDIO_BIT_RATE_KBPS) ?: ScrcpyDefaults.AUDIO_BIT_RATE_KBPS
         } else {
-            persistedSettings.audioBitRateKbps
+            mainSettings.audioBitrate.filter(Char::isDigit).toIntOrNull() ?: ScrcpyDefaults.AUDIO_BIT_RATE_KBPS
         }
 
         val videoCodec = if (hasExtendedParams) {
@@ -488,7 +485,7 @@ private fun ShortcutLaunchScreen(
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val view = LocalView.current
-    val settings = remember { loadMainSettings() }
+    val settings = remember { loadScrcpySettings() }
     val scope = rememberCoroutineScope()
     val inputDispatcher = remember<CoroutineDispatcher> {
         val executor = Executors.newSingleThreadExecutor()
@@ -539,7 +536,7 @@ private fun ShortcutLaunchScreen(
     var scrcpyInstance by remember { mutableStateOf<Scrcpy?>(null) }
 
     val virtualButtonLayout = remember(virtualButtonsLayout) {
-        VirtualButtonActions.splitLayout(VirtualButtonActions.parseStoredLayout(virtualButtonsLayout))
+        notifyrelay.data.config.VirtualButtonLayout.split(notifyrelay.data.config.VirtualButtonLayout.parse(virtualButtonsLayout))
     }
     val bar = remember(virtualButtonLayout) {
         VirtualButtonBar(
@@ -719,7 +716,7 @@ private fun ShortcutLaunchScreen(
             emptySet()
         }
 
-        val mainSettings = loadMainSettings()
+        val mainSettings = loadScrcpySettings()
         val instance = Scrcpy(
             appContext = context.applicationContext,
             serverRemotePath = sessionParams.serverRemotePath.trim(),

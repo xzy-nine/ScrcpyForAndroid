@@ -4,7 +4,7 @@ import io.github.miuzarte.scrcpyforandroid.nativecore.NativeAdbService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-internal data class ConnectedDeviceInfo(
+data class ConnectedDeviceInfo(
     val model: String,
     val serial: String,
     val manufacturer: String,
@@ -14,7 +14,7 @@ internal data class ConnectedDeviceInfo(
     val sdkInt: Int,
 )
 
-internal suspend fun fetchConnectedDeviceInfo(
+suspend fun fetchConnectedDeviceInfo(
     host: String,
     port: Int
 ): ConnectedDeviceInfo = withContext(Dispatchers.IO) {
