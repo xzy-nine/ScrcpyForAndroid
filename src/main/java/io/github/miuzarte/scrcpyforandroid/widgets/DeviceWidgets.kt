@@ -355,7 +355,7 @@ private fun ScrcpyVideoSurface(
         if (ime.requestToken == 0) return@LaunchedEffect
         val surfaceView = currentSurfaceView ?: return@LaunchedEffect
         surfaceView.setCommitTextEnabled(true)
-        io.github.miuzarte.scrcpyforandroid.services.LocalInputService.showSoftKeyboard(surfaceView)
+        LocalInputService.showSoftKeyboard(surfaceView)
     }
 
     DisposableEffect(Unit) {

@@ -120,10 +120,7 @@ class AnnexBDecoder(
      */
     @Synchronized
     fun switchOutputSurface(surface: Surface): Boolean {
-        if (released) {
-            return false
-        }
-        return runCatching {
+        return !released && runCatching {
             codec.setOutputSurface(surface)
             true
         }.getOrElse { false }

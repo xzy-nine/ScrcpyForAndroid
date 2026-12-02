@@ -36,8 +36,7 @@ class ScrcpyInputSurfaceView @JvmOverloads constructor(
     }
 
     override fun onKeyPreIme(keyCode: Int, event: KeyEvent): Boolean {
-        if (inputCallbacks?.handleKeyEvent(event) == true) return true
-        return super.onKeyPreIme(keyCode, event)
+        return inputCallbacks?.handleKeyEvent(event) == true || super.onKeyPreIme(keyCode, event)
     }
 
     override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? {
@@ -47,19 +46,15 @@ class ScrcpyInputSurfaceView @JvmOverloads constructor(
         outAttrs.imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI
         return object : BaseInputConnection(this, false) {
             override fun commitText(text: CharSequence, newCursorPosition: Int): Boolean {
-                if (inputCallbacks?.handleCommitText(text) == true) return true
-                return super.commitText(text, newCursorPosition)
+                return inputCallbacks?.handleCommitText(text) == true || super.commitText(text, newCursorPosition)
             }
 
             override fun deleteSurroundingText(beforeLength: Int, afterLength: Int): Boolean {
-                if (inputCallbacks?.handleDeleteSurroundingText(beforeLength, afterLength) == true)
-                    return true
-                return super.deleteSurroundingText(beforeLength, afterLength)
+                return inputCallbacks?.handleDeleteSurroundingText(beforeLength, afterLength) == true || super.deleteSurroundingText(beforeLength, afterLength)
             }
 
             override fun sendKeyEvent(event: KeyEvent): Boolean {
-                if (inputCallbacks?.handleKeyEvent(event) == true) return true
-                return super.sendKeyEvent(event)
+                return inputCallbacks?.handleKeyEvent(event) == true || super.sendKeyEvent(event)
             }
         }
     }
