@@ -33,10 +33,10 @@ android {
         }
     }
     compileOptions {
-        // miuix-nav 0.9.5 / miuix-ui 0.9.5 的发布字节码 major=65（Java 21）；
-        // 内联要求依赖类目标不高于使用方目标，故此处与 Kotlin jvmTarget 同为 21。
-        sourceCompatibility = JavaVersion.VERSION_21
-        targetCompatibility = JavaVersion.VERSION_21
+        // 与主仓库其他模块统一到 Java 26：低于使用方的内联来源会导致
+        // 「Cannot inline bytecode built with JVM target X ...」编译失败。
+        sourceCompatibility = JavaVersion.VERSION_26
+        targetCompatibility = JavaVersion.VERSION_26
     }
     buildFeatures {
         compose = true
@@ -54,7 +54,7 @@ android {
 
 kotlin {
     compilerOptions {
-        jvmTarget.set(JvmTarget.JVM_21)
+        jvmTarget.set(JvmTarget.JVM_26)
     }
 }
 
