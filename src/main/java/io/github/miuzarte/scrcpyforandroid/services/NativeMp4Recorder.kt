@@ -192,12 +192,7 @@ class NativeMp4Recorder(
     private fun prepareAudioDecoder(config: ByteArray) {
         if (audioDecoderPrepared || released) return
         runCatching {
-            val format = when (inputAudioCodec) {
-                Codec.OPUS -> createOpusFormat(config)
-                Codec.AAC -> createAacFormat(config)
-                Codec.FLAC -> createFlacFormat(config)
-                else -> null
-            } ?: return
+            val format = AudioCodecShared.inputFormat(inputAudioCodec ?: return, config) ?: return
             val mime = format.getString(MediaFormat.KEY_MIME) ?: return
             val codec = MediaCodec.createDecoderByType(mime)
             codec.configure(format, null, null, 0)
@@ -211,16 +206,7 @@ class NativeMp4Recorder(
 
     private fun ensureAudioEncoder() {
         if (!includeAudio || audioEncoderPrepared || released) return
-        val format = MediaFormat.createAudioFormat(
-            MediaFormat.MIMETYPE_AUDIO_AAC,
-            SAMPLE_RATE,
-            CHANNEL_COUNT,
-        ).apply {
-            setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC)
-            setInteger(MediaFormat.KEY_BIT_RATE, audioBitRate)
-            setInteger(MediaFormat.KEY_PCM_ENCODING, PCM_ENCODING)
-            setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, MAX_AUDIO_ENCODER_INPUT_SIZE)
-        }
+        val format = AudioCodecShared.aacEncoderFormat(audioBitRate)
         val codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC)
         codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
         codec.start()
@@ -267,23 +253,13 @@ class NativeMp4Recorder(
         sizeOverride: Int = data.size,
     ) {
         val currentEncoder = audioEncoder ?: return
-        var remaining = sizeOverride
-        var offset = 0
-        while (remaining > 0) {
-            val inputIndex = currentEncoder.dequeueInputBuffer(CODEC_TIMEOUT_US)
-            if (inputIndex < 0) {
-                drainAudioEncoderLocked()
-                return
-            }
-            val inputBuffer = currentEncoder.getInputBuffer(inputIndex) ?: return
-            val chunkSize = minOf(inputBuffer.capacity(), remaining)
-            inputBuffer.clear()
-            inputBuffer.put(data, offset, chunkSize)
-            val chunkPtsUs = ptsUs + pcmBytesToDurationUs(offset)
-            currentEncoder.queueInputBuffer(inputIndex, 0, chunkSize, chunkPtsUs, 0)
-            offset += chunkSize
-            remaining -= chunkSize
-        }
+        AudioCodecShared.queuePcm(
+            encoder = currentEncoder,
+            data = data,
+            ptsUs = ptsUs,
+            sizeOverride = sizeOverride,
+            onBlocked = { drainAudioEncoderLocked() },
+        )
     }
 
     private fun drainAudioEncoderLocked() {
@@ -509,59 +485,9 @@ class NativeMp4Recorder(
         videoEncoderInputEnded = true
     }
 
-    private fun createOpusFormat(opusHead: ByteArray): MediaFormat {
-        return MediaFormat.createAudioFormat(
-            MediaFormat.MIMETYPE_AUDIO_OPUS,
-            SAMPLE_RATE,
-            CHANNEL_COUNT,
-        ).apply {
-            setByteBuffer("csd-0", ByteBuffer.wrap(opusHead))
-            if (opusHead.size >= 12) {
-                val preSkip =
-                    ((opusHead[11].toInt() and 0xFF) shl 8) or (opusHead[10].toInt() and 0xFF)
-                val codecDelayNs = preSkip.toLong() * 1_000_000_000L / SAMPLE_RATE
-                setByteBuffer("csd-1", longBuffer(codecDelayNs))
-                setByteBuffer("csd-2", longBuffer(OPUS_SEEK_PREROLL_NS))
-            }
-        }
-    }
-
-    private fun createAacFormat(config: ByteArray): MediaFormat {
-        return MediaFormat.createAudioFormat(
-            MediaFormat.MIMETYPE_AUDIO_AAC,
-            SAMPLE_RATE,
-            CHANNEL_COUNT,
-        ).apply {
-            setByteBuffer("csd-0", ByteBuffer.wrap(config))
-        }
-    }
-
-    private fun createFlacFormat(config: ByteArray): MediaFormat {
-        return MediaFormat.createAudioFormat(
-            MediaFormat.MIMETYPE_AUDIO_FLAC,
-            SAMPLE_RATE,
-            CHANNEL_COUNT,
-        ).apply {
-            if (config.isNotEmpty()) {
-                setByteBuffer("csd-0", ByteBuffer.wrap(config))
-            }
-        }
-    }
-
     private fun ensurePcmBufferCapacity(requiredSize: Int) {
         if (reusablePcmBuffer.size < requiredSize) {
             reusablePcmBuffer = ByteArray(requiredSize)
-        }
-    }
-
-    private fun pcmBytesToDurationUs(byteCount: Int): Long {
-        return byteCount.toLong() * 1_000_000L / BYTES_PER_SECOND_PCM_16_STEREO
-    }
-
-    private fun longBuffer(value: Long): ByteBuffer {
-        return ByteBuffer.allocate(8).order(ByteOrder.nativeOrder()).apply {
-            putLong(value)
-            flip()
         }
     }
 
