@@ -5,8 +5,8 @@ import io.github.miuzarte.scrcpyforandroid.scrcpy.Shared.AudioSource
 import io.github.miuzarte.scrcpyforandroid.scrcpy.Shared.CameraFacing
 import io.github.miuzarte.scrcpyforandroid.scrcpy.Shared.Codec
 import io.github.miuzarte.scrcpyforandroid.scrcpy.Shared.VideoSource
-import notifyrelay.data.config.ScrcpyOptions
-import notifyrelay.data.config.ScrcpySettings
+import notifyrelay.domain.feature.scrcpy.model.ScrcpyOptions
+import notifyrelay.domain.feature.scrcpy.model.ScrcpySettings
 
 /**
  * 把统一配置翻译成引擎启动参数。

@@ -61,6 +61,8 @@ kotlin {
 dependencies {
     implementation(project(":base"))
     implementation(project(":data"))
+    // scrcpy 配置模型（ScrcpySettings / ScrcpyOptions / ScrcpyDefaults / VirtualButtonLayout）
+    implementation(project(":domain"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     // BackHandler：全屏画面层处理返回手势
