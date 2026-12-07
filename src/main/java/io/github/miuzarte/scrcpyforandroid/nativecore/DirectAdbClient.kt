@@ -5,7 +5,7 @@ import android.os.Build
 import android.util.Base64
 import android.util.Log
 import kotlinx.coroutines.runBlocking
-import notifyrelay.domain.feature.scrcpy.model.ScrcpyPreferenceKeys
+import com.xzyht.notifyrelay.domain.feature.scrcpy.model.ScrcpyPreferenceKeys
 import java.io.BufferedInputStream
 import java.io.Closeable
 import java.io.EOFException

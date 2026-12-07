@@ -20,8 +20,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import notifyrelay.domain.feature.scrcpy.model.ScrcpyDefaults
-import notifyrelay.data.model.ConnectionTarget
+import com.xzyht.notifyrelay.domain.feature.scrcpy.model.ScrcpyDefaults
+import com.xzyht.notifyrelay.data.model.ConnectionTarget
 import java.util.concurrent.Executors
 import kotlin.concurrent.Volatile
 

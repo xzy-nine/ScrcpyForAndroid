@@ -1,7 +1,7 @@
 package io.github.miuzarte.scrcpyforandroid.services
 
-import notifyrelay.domain.feature.scrcpy.model.ScrcpySettings
-import notifyrelay.data.config.ScrcpySettingsStore
+import com.xzyht.notifyrelay.domain.feature.scrcpy.model.ScrcpySettings
+import com.xzyht.notifyrelay.data.config.ScrcpySettingsStore
 
 /**
  * 子模块内的配置读写入口。
