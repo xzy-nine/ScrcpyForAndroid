@@ -2,7 +2,7 @@ package io.github.miuzarte.scrcpyforandroid.services
 
 import android.media.MediaCodec
 import android.media.MediaFormat
-import android.util.Log
+import com.xzyht.notifyrelay.base.log.Logger
 import io.github.miuzarte.scrcpyforandroid.scrcpy.Shared.Codec
 import java.nio.ByteBuffer
 
@@ -66,7 +66,7 @@ abstract class AudioRecorderBase(
 
     /** 收尾排空失败时调用；默认不处理。 */
     protected open fun onFinalDrainFailed(cause: Throwable) {
-        Log.w(TAG, "release(): final drain failed", cause)
+        Logger.w(TAG, "release(): final drain failed", cause)
     }
 
     /** 本类的日志标签，由子类给出具体录制器名。 */
@@ -146,7 +146,7 @@ abstract class AudioRecorderBase(
             decoder = codec
             decoderPrepared = true
         }.onFailure {
-            Log.w(tag, "prepareDecoder(): codec=$inputCodec failed", it)
+            Logger.w(tag, "prepareDecoder(): codec=$inputCodec failed", it)
         }
     }
 

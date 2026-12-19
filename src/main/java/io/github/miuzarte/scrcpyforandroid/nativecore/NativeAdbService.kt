@@ -2,7 +2,7 @@ package io.github.miuzarte.scrcpyforandroid.nativecore
 
 import android.content.Context
 import android.os.Build
-import android.util.Log
+import com.xzyht.notifyrelay.base.log.Logger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -42,11 +42,11 @@ object NativeAdbService {
         val code = pairingCode.trim()
         require(h.isNotBlank()) { "host is blank" }
         require(code.isNotBlank()) { "pairing code is blank" }
-        Log.i(TAG, "pair(): host=$h port=$port")
+            Logger.i(TAG, "pair(): host=$h port=$port")
         return@withLock try {
             transport.pair(h, port, code)
         } catch (e: Exception) {
-            Log.e(TAG, "pair(): failed host=$h port=$port", e)
+            Logger.e(TAG, "pair(): failed host=$h port=$port", e)
             val detail = e.message ?: "${e.javaClass.simpleName} (no message)"
             throw IllegalStateException("ADB pair failed for $h:$port -> $detail", e)
         }
@@ -59,7 +59,7 @@ object NativeAdbService {
         return@withLock try {
             transport.discoverPairingService(timeoutMs, includeLanDevices)
         } catch (e: Exception) {
-            Log.w(TAG, "discoverPairingService(): failed", e)
+            Logger.w(TAG, "discoverPairingService(): failed", e)
             null
         }
     }
@@ -71,7 +71,7 @@ object NativeAdbService {
         return@withLock try {
             transport.discoverConnectService(timeoutMs, includeLanDevices)
         } catch (e: Exception) {
-            Log.w(TAG, "discoverConnectService(): failed", e)
+            Logger.w(TAG, "discoverConnectService(): failed", e)
             null
         }
     }
@@ -87,7 +87,7 @@ object NativeAdbService {
         timeout: Duration = Duration.INFINITE,
     ) = withContext(Dispatchers.IO) {
         mutex.withLock {
-            Log.i(TAG, "connect(): host=$host port=$port")
+            Logger.i(TAG, "connect(): host=$host port=$port")
 
             if (connection != null
                 && connection!!.isAlive()
@@ -104,7 +104,7 @@ object NativeAdbService {
                 connectedHost = host
                 connectedPort = port
             } catch (e: Exception) {
-                Log.e(TAG, "connect(): failed host=$host port=$port", e)
+            Logger.e(TAG, "connect(): failed host=$host port=$port", e)
                 val detail = e.message ?: "${e.javaClass.simpleName} (no message)"
                 throw IllegalStateException("ADB connect failed to $host:$port -> $detail", e)
             }
@@ -138,7 +138,7 @@ object NativeAdbService {
      */
     suspend fun shell(command: String): String = mutex.withLock {
         val response = requireConnection().shell(command)
-        Log.d(TAG, "command: $command, response: $response")
+        Logger.d(TAG, "command: $command, response: $response")
         response
     }
 
@@ -173,7 +173,7 @@ object NativeAdbService {
             .orEmpty()
         val command = "am start-activity$displayArg -n ${quoteShellArg(componentName)}"
         val response = requireConnection().shell(command)
-        Log.d(TAG, "startApp(): package=$normalizedPackageName component=$componentName")
+        Logger.d(TAG, "startApp(): package=$normalizedPackageName component=$componentName")
         response
     }
 

@@ -4,8 +4,8 @@ import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.Build
-import android.util.Log
 import androidx.annotation.RequiresApi
+import com.xzyht.notifyrelay.base.log.Logger
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.NetworkInterface
@@ -27,7 +27,7 @@ internal object AdbMdnsDiscoverer {
 
     fun discoverConnectService(timeoutMs: Long, includeLanDevices: Boolean): Pair<String, Int>? {
         val manager = nsdManager ?: run {
-            Log.e(TAG, "NsdManager not initialized. Call init(context) first.")
+            Logger.e(TAG, "NsdManager not initialized. Call init(context) first.")
             return null
         }
         return discoverService(manager, TLS_CONNECT, timeoutMs, includeLanDevices)
@@ -38,7 +38,7 @@ internal object AdbMdnsDiscoverer {
      */
     fun discoverPairingService(timeoutMs: Long, includeLanDevices: Boolean): Pair<String, Int>? {
         val manager = nsdManager ?: run {
-            Log.e(TAG, "NsdManager not initialized. Call init(context) first.")
+            Logger.e(TAG, "NsdManager not initialized. Call init(context) first.")
             return null
         }
         return discoverService(manager, TLS_PAIRING, timeoutMs, includeLanDevices)
@@ -57,28 +57,28 @@ internal object AdbMdnsDiscoverer {
 
         val discoveryListener = object : NsdManager.DiscoveryListener {
             override fun onDiscoveryStarted(serviceType: String) {
-                Log.v(TAG, "discovery started: $serviceType")
+                Logger.v(TAG, "discovery started: $serviceType")
             }
 
             override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
-                Log.w(TAG, "start discovery failed: $serviceType, error=$errorCode")
+                Logger.w(TAG, "start discovery failed: $serviceType, error=$errorCode")
                 latch.countDown()
             }
 
             override fun onDiscoveryStopped(serviceType: String) {
-                Log.v(TAG, "discovery stopped: $serviceType")
+                Logger.v(TAG, "discovery stopped: $serviceType")
             }
 
             override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) {
-                Log.w(TAG, "stop discovery failed: $serviceType, error=$errorCode")
+                Logger.w(TAG, "stop discovery failed: $serviceType, error=$errorCode")
             }
 
             override fun onServiceFound(serviceInfo: NsdServiceInfo) {
                 if (discoveryFinished.get()) return
-                Log.v(TAG, "service found: ${serviceInfo.serviceName}")
+                Logger.v(TAG, "service found: ${serviceInfo.serviceName}")
                 val resolveListener = object : NsdManager.ResolveListener {
                     override fun onResolveFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {
-                        Log.v(TAG, "resolve failed: ${serviceInfo.serviceName}, error=$errorCode")
+                        Logger.v(TAG, "resolve failed: ${serviceInfo.serviceName}, error=$errorCode")
                     }
 
                     override fun onServiceResolved(serviceInfo: NsdServiceInfo) {
@@ -108,12 +108,12 @@ internal object AdbMdnsDiscoverer {
                 runCatching {
                     manager.resolveService(serviceInfo, resolveListener)
                 }.onFailure { e ->
-                    Log.w(TAG, "resolveService failed for ${serviceInfo.serviceName}", e)
+                    Logger.w(TAG, "resolveService failed for ${serviceInfo.serviceName}", e)
                 }
             }
 
             override fun onServiceLost(serviceInfo: NsdServiceInfo) {
-                Log.v(TAG, "service lost: ${serviceInfo.serviceName}")
+                Logger.v(TAG, "service lost: ${serviceInfo.serviceName}")
             }
         }
 

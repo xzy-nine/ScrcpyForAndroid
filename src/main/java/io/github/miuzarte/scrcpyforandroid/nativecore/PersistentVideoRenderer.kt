@@ -12,8 +12,8 @@ import android.opengl.GLES20
 import android.opengl.Matrix
 import android.os.Handler
 import android.os.HandlerThread
-import android.util.Log
 import android.view.Surface
+import com.xzyht.notifyrelay.base.log.Logger
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -73,7 +73,7 @@ class PersistentVideoRenderer {
     fun attachDisplaySurface(surface: Surface) {
         ensureInitialized()
         val newId = System.identityHashCode(surface)
-        Log.i(tag, "attachDisplaySurface(): request surfaceId=$newId old=${displaySurfaceId}")
+        Logger.i(tag, "attachDisplaySurface(): request surfaceId=$newId old=${displaySurfaceId}")
         handler.post {
             if (released || !surface.isValid) return@post
             if (displaySurfaceId == newId) return@post
@@ -87,14 +87,14 @@ class PersistentVideoRenderer {
                 intArrayOf(EGL14.EGL_NONE),
                 0
             )
-            Log.i(tag, "attachDisplaySurface(): attached surfaceId=$newId")
+            Logger.i(tag, "attachDisplaySurface(): attached surfaceId=$newId")
             drawFrame()
         }
     }
 
     fun detachDisplaySurface(surface: Surface? = null, releaseSurface: Boolean = false) {
         val requestId = surface?.let { System.identityHashCode(it) }
-        Log.i(
+        Logger.i(
             tag,
             "detachDisplaySurface(): request surfaceId=$requestId releaseSurface=$releaseSurface current=${displaySurfaceId}"
         )
@@ -123,7 +123,7 @@ class PersistentVideoRenderer {
             onRecordFrameRendered = onFrameRendered
             return
         }
-        Log.i(tag, "attachRecordSurface(): request surfaceId=$newId size=${width}x$height")
+        Logger.i(tag, "attachRecordSurface(): request surfaceId=$newId size=${width}x$height")
         handler.post {
             if (released || !surface.isValid) return@post
             releaseRecordSurfaceLocked()
@@ -139,14 +139,14 @@ class PersistentVideoRenderer {
                 intArrayOf(EGL14.EGL_NONE),
                 0
             )
-            Log.i(tag, "attachRecordSurface(): attached surfaceId=$newId")
+            Logger.i(tag, "attachRecordSurface(): attached surfaceId=$newId")
             drawFrame()
         }
     }
 
     fun detachRecordSurface(surface: Surface? = null, releaseSurface: Boolean = false) {
         val requestId = surface?.let { System.identityHashCode(it) }
-        Log.i(
+        Logger.i(
             tag,
             "detachRecordSurface(): request surfaceId=$requestId releaseSurface=$releaseSurface current=$recordSurfaceId"
         )
@@ -253,7 +253,7 @@ class PersistentVideoRenderer {
             setOnFrameAvailableListener({
                 val n = frameAvailableCount.incrementAndGet()
                 if (n == 1L || n % 120L == 0L) {
-                    Log.i(
+                    Logger.i(
                         tag,
                         "onFrameAvailable(): available=$n consumed=${frameConsumedCount.get()} rendered=${frameRenderedCount.get()} display=${displaySurfaceId != null}"
                     )
@@ -262,7 +262,7 @@ class PersistentVideoRenderer {
             }, handler)
         }
         decoderSurface = Surface(decoderSurfaceTexture)
-        Log.i(tag, "initializeLocked(): decoder surface created")
+        Logger.i(tag, "initializeLocked(): decoder surface created")
 
         Matrix.setIdentityM(stMatrix, 0)
         Matrix.setIdentityM(mvpMatrix, 0)
@@ -288,13 +288,13 @@ class PersistentVideoRenderer {
             .onSuccess {
                 val consumed = frameConsumedCount.incrementAndGet()
                 if (consumed == 1L || consumed % 120L == 0L) {
-                    Log.i(
+                    Logger.i(
                         tag,
                         "drawFrame(): consumed=$consumed available=${frameAvailableCount.get()} rendered=${frameRenderedCount.get()} display=${displaySurfaceId != null}"
                     )
                 }
             }
-            .onFailure { Log.w(tag, "updateTexImage failed", it) }
+            .onFailure { Logger.w(tag, "updateTexImage failed", it) }
         surfaceTexture.getTransformMatrix(stMatrix)
         val frameTimestampNs = surfaceTexture.timestamp
 
@@ -323,7 +323,7 @@ class PersistentVideoRenderer {
         )
         val rendered = frameRenderedCount.incrementAndGet()
         if (rendered == 1L || rendered % 120L == 0L) {
-            Log.i(
+            Logger.i(
                 tag,
                 "drawFrame(): rendered=$rendered consumed=${frameConsumedCount.get()} available=${frameAvailableCount.get()} viewport=${width[0]}x${height[0]}"
             )
@@ -336,7 +336,7 @@ class PersistentVideoRenderer {
             displayEglSurface = EGL14.EGL_NO_SURFACE
         }
         if (displaySurfaceId != null) {
-            Log.i(tag, "releaseDisplaySurfaceLocked(): surfaceId=$displaySurfaceId")
+            Logger.i(tag, "releaseDisplaySurfaceLocked(): surfaceId=$displaySurfaceId")
         }
         displaySurface = null
         displaySurfaceId = null
@@ -348,7 +348,7 @@ class PersistentVideoRenderer {
             recordEglSurface = EGL14.EGL_NO_SURFACE
         }
         if (recordSurfaceId != null) {
-            Log.i(tag, "releaseRecordSurfaceLocked(): surfaceId=$recordSurfaceId")
+            Logger.i(tag, "releaseRecordSurfaceLocked(): surfaceId=$recordSurfaceId")
         }
         recordSurface = null
         recordSurfaceId = null

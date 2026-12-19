@@ -2,8 +2,8 @@ package io.github.miuzarte.scrcpyforandroid
 
 import android.os.Handler
 import android.os.Looper
-import android.util.Log
 import android.view.Surface
+import com.xzyht.notifyrelay.base.log.Logger
 import io.github.miuzarte.scrcpyforandroid.nativecore.AnnexBDecoder
 import io.github.miuzarte.scrcpyforandroid.nativecore.PersistentVideoRenderer
 import io.github.miuzarte.scrcpyforandroid.scrcpy.Scrcpy
@@ -44,22 +44,22 @@ object NativeCoreFacade {
     suspend fun attachVideoSurface(surface: Surface) {
         sessionLifecycleMutex.withLock {
             if (!surface.isValid) {
-                Log.w(TAG, "attachVideoSurface(): skip invalid surface")
+                Logger.w(TAG, "attachVideoSurface(): skip invalid surface")
                 return
             }
             val newId = System.identityHashCode(surface)
             if (activeSurfaceId == newId && decoder != null) {
                 return
             }
-            Log.i(TAG, "attachVideoSurface(): surfaceId=$newId oldSurfaceId=$activeSurfaceId")
+            Logger.i(TAG, "attachVideoSurface(): surfaceId=$newId oldSurfaceId=$activeSurfaceId")
             activeSurfaceId = newId
             renderer.attachDisplaySurface(surface)
             val session = currentSessionInfo ?: return
             val currentDecoder = decoder
             if (currentDecoder != null) {
-                Log.i(TAG, "attachVideoSurface(): try switch decoder output to persistent surface")
+                Logger.i(TAG, "attachVideoSurface(): try switch decoder output to persistent surface")
                 val switched = currentDecoder.switchOutputSurface(renderer.getDecoderSurface())
-                Log.i(TAG, "attachVideoSurface(): switchOutputSurface success=$switched")
+                Logger.i(TAG, "attachVideoSurface(): switchOutputSurface success=$switched")
                 if (switched) {
                     return
                 }
@@ -74,20 +74,20 @@ object NativeCoreFacade {
                 val currentId = activeSurfaceId
                 val requestId = surface?.let { System.identityHashCode(it) }
                 if (requestId != null && currentId != null && requestId != currentId) {
-                    Log.i(
+                    Logger.i(
                         TAG,
                         "detachVideoSurface(): skip stale request requestSurfaceId=$requestId currentSurfaceId=$currentId"
                     )
                     return@withLock
                 }
-                Log.i(
+                Logger.i(
                     TAG,
                     "detachVideoSurface(): surfaceId=$requestId releaseDecoder=$releaseDecoder"
                 )
                 activeSurfaceId = null
                 renderer.detachDisplaySurface(surface, releaseSurface = false)
                 if (releaseDecoder) {
-                    Log.i(TAG, "detachVideoSurface(): releasing decoder with destroyed surface")
+                    Logger.i(TAG, "detachVideoSurface(): releasing decoder with destroyed surface")
                     decoder?.release()
                     decoder = null
                 }
@@ -141,7 +141,7 @@ object NativeCoreFacade {
             latestConfigPacket = null
         }
         if (activeSurfaceId != null || recordingSurfaceAttached) {
-            Log.i(TAG, "onScrcpySessionStarted(): bind decoder to persistent surface")
+            Logger.i(TAG, "onScrcpySessionStarted(): bind decoder to persistent surface")
             createOrReplaceDecoder(session)
         }
         packetCount = 0
@@ -149,7 +149,7 @@ object NativeCoreFacade {
             cacheBootstrapPacket(packet)
             packetCount += 1
             if (packetCount == 1L || packetCount % 120L == 0L) {
-                Log.i(
+                Logger.i(
                     TAG,
                     "videoFeed(): packets=$packetCount key=${packet.isKeyFrame} cfg=${packet.isConfig} decoder=${decoder != null}"
                 )
@@ -217,7 +217,7 @@ object NativeCoreFacade {
         val surface = renderer.getDecoderSurface()
         decoder?.release()
         decoder = null
-        Log.i(
+        Logger.i(
             TAG,
             "createOrReplaceDecoder(): " +
                     "codec=${session.codec?.string ?: "null"}, " +
@@ -239,7 +239,7 @@ object NativeCoreFacade {
                 if (current == null || (current.width == width && current.height == height)) {
                     return@AnnexBDecoder
                 }
-                Log.i(
+                Logger.i(
                     TAG,
                     "videoSizeChanged(): ${current.width}x${current.height} -> ${width}x${height}"
                 )
@@ -267,7 +267,7 @@ object NativeCoreFacade {
         if (snapshot.isEmpty()) {
             return
         }
-        Log.i(TAG, "replayBootstrapPackets(): count=${snapshot.size}")
+        Logger.i(TAG, "replayBootstrapPackets(): count=${snapshot.size}")
         snapshot.forEach { packet ->
             runCatching {
                 decoder.feedAnnexB(packet.data, packet.ptsUs, packet.isKeyFrame, packet.isConfig)

@@ -2,8 +2,8 @@ package io.github.miuzarte.scrcpyforandroid.nativecore
 
 import android.media.MediaCodec
 import android.media.MediaFormat
-import android.util.Log
 import android.view.Surface
+import com.xzyht.notifyrelay.base.log.Logger
 
 /**
  * AnnexBDecoder
@@ -89,14 +89,14 @@ class AnnexBDecoder(
                 codec.queueInputBuffer(inputIndex, 0, data.size, ptsUs, flags)
                 inCount += 1
                 if (inCount == 1L || inCount % 180L == 0L || isConfig) {
-                    Log.i(
+                    Logger.i(
                         TAG,
                         "feed(): mime=$decoderMime in=$inCount size=${data.size} key=$isKeyFrame cfg=$isConfig pts=$ptsUs"
                     )
                 }
             } else {
                 if (isConfig || isKeyFrame) {
-                    Log.w(
+                    Logger.w(
                         TAG,
                         "drop critical packet: mime=$decoderMime size=${data.size} key=$isKeyFrame cfg=$isConfig"
                     )
@@ -104,7 +104,7 @@ class AnnexBDecoder(
             }
             drainOutput()
         }.onFailure {
-            Log.w(
+            Logger.w(
                 TAG,
                 "feed failed: mime=$decoderMime size=${data.size} key=$isKeyFrame cfg=$isConfig",
                 it
@@ -148,7 +148,7 @@ class AnnexBDecoder(
                     outCount += 1
                     recordOutputFrame()
                     if (outCount == 1L || outCount % 180L == 0L) {
-                        Log.i(TAG, "drain(): mime=$decoderMime out=$outCount")
+                        Logger.i(TAG, "drain(): mime=$decoderMime out=$outCount")
                     }
                 }
 

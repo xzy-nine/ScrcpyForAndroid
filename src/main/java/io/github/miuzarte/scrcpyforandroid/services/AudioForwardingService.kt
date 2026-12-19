@@ -8,8 +8,8 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.os.IBinder
-import android.util.Log
 import androidx.core.app.NotificationCompat
+import com.xzyht.notifyrelay.base.log.Logger
 import io.github.miuzarte.scrcpyforandroid.nativecore.NativeAdbService
 import io.github.miuzarte.scrcpyforandroid.scrcpy.ClientOptions
 import io.github.miuzarte.scrcpyforandroid.scrcpy.Scrcpy
@@ -44,12 +44,12 @@ class AudioForwardingService : Service() {
 
         fun startAudioForwarding(context: Context, host: String, port: Int = ScrcpyDefaults.ADB_PORT, deviceName: String = host): Boolean {
             if (isRunning) {
-                Log.w(TAG, "音频转发已在运行中: ${currentSessionTarget?.host}:${currentSessionTarget?.port}")
+                Logger.w(TAG, "音频转发已在运行中: ${currentSessionTarget?.host}:${currentSessionTarget?.port}")
                 return false
             }
 
             if (host.isBlank()) {
-                Log.e(TAG, "目标设备 IP 为空")
+                Logger.e(TAG, "目标设备 IP 为空")
                 return false
             }
 
@@ -89,7 +89,7 @@ class AudioForwardingService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        Log.i(TAG, "onStartCommand: action=${intent?.action}")
+        Logger.i(TAG, "onStartCommand: action=${intent?.action}")
 
         when (intent?.action) {
             ACTION_STOP -> {
@@ -103,7 +103,7 @@ class AudioForwardingService : Service() {
         val port = intent?.getIntExtra("port", ScrcpyDefaults.ADB_PORT) ?: ScrcpyDefaults.ADB_PORT
 
         if (host.isNullOrBlank()) {
-            Log.e(TAG, "host 为空，停止服务")
+            Logger.e(TAG, "host 为空，停止服务")
             stopSelf()
             return START_NOT_STICKY
         }
@@ -117,11 +117,11 @@ class AudioForwardingService : Service() {
                 val success = startScrcpySession(host, port)
 
                 if (!success) {
-                    Log.e(TAG, "启动 scrcpy 会话失败")
+                    Logger.e(TAG, "启动 scrcpy 会话失败")
                     stopSelf()
                 }
             } catch (e: Exception) {
-                Log.e(TAG, "启动音频转发失败", e)
+                Logger.e(TAG, "启动音频转发失败", e)
                 stopSelf()
             }
         }
@@ -132,18 +132,18 @@ class AudioForwardingService : Service() {
     private suspend fun startScrcpySession(host: String, port: Int): Boolean {
         return try {
             if (NativeAdbService.isConnectedSync()) {
-                Log.i(TAG, "ADB 已连接，先断开现有连接")
+                Logger.i(TAG, "ADB 已连接，先断开现有连接")
                 NativeAdbService.disconnect()
             }
 
-            Log.i(TAG, "开始 ADB 连接: $host:$port")
+            Logger.i(TAG, "开始 ADB 连接: $host:$port")
             runCatching {
                 NativeAdbService.connect(host, port)
             }.onFailure { e ->
-                Log.e(TAG, "ADB 连接失败: $host:$port", e)
+                Logger.e(TAG, "ADB 连接失败: $host:$port", e)
                 return false
             }
-            Log.i(TAG, "ADB 连接成功: $host:$port")
+            Logger.i(TAG, "ADB 连接成功: $host:$port")
 
             val mainSettings = loadScrcpySettings()
             val scrcpyInstance = Scrcpy(
@@ -163,12 +163,12 @@ class AudioForwardingService : Service() {
                 audioSource = AudioSource.fromString(ScrcpyDefaults.AUDIO_SOURCE_PRESET)
             }
 
-            Log.i(TAG, "启动 scrcpy 仅音频模式")
+            Logger.i(TAG, "启动 scrcpy 仅音频模式")
             val sessionInfo = scrcpyInstance.start(options)
-            Log.i(TAG, "scrcpy 已启动: device=${sessionInfo.deviceName}, audioCodecId=${sessionInfo.audioCodecId}")
+            Logger.i(TAG, "scrcpy 已启动: device=${sessionInfo.deviceName}, audioCodecId=${sessionInfo.audioCodecId}")
             true
         } catch (e: Exception) {
-            Log.e(TAG, "启动 scrcpy 会话异常", e)
+            Logger.e(TAG, "启动 scrcpy 会话异常", e)
             false
         }
     }
@@ -191,25 +191,25 @@ class AudioForwardingService : Service() {
         try {
             val instance = scrcpy
             if (instance != null) {
-                Log.i(TAG, "停止 scrcpy 会话")
+                Logger.i(TAG, "停止 scrcpy 会话")
                 runCatching { instance.stop() }
 
-                Log.i(TAG, "断开 ADB 连接")
+                Logger.i(TAG, "断开 ADB 连接")
                 runCatching { NativeAdbService.disconnect() }
             }
         } catch (e: Exception) {
-            Log.e(TAG, "停止音频转发失败", e)
+            Logger.e(TAG, "停止音频转发失败", e)
         } finally {
             isRunning = false
             currentSessionTarget = null
             scrcpy = null
             stopping = false
-            Log.i(TAG, "音频转发已停止")
+            Logger.i(TAG, "音频转发已停止")
         }
     }
 
     override fun onDestroy() {
-        Log.i(TAG, "AudioForwardingService onDestroy")
+        Logger.i(TAG, "AudioForwardingService onDestroy")
         stopForwardingAsync()
         executor.shutdown()
         scope.cancel()

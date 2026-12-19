@@ -10,7 +10,7 @@ import android.media.AudioTrack
 import android.media.MediaCodec
 import android.media.MediaFormat
 import android.os.Build
-import android.util.Log
+import com.xzyht.notifyrelay.base.log.Logger
 import io.github.miuzarte.scrcpyforandroid.scrcpy.Shared.Codec
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -52,7 +52,7 @@ class ScrcpyAudioPlayer(
             applyAudioThreadPriorityIfNeeded()
 
             if (isConfig) {
-                Log.i(
+                Logger.i(
                     TAG,
                     "feedPacket(): config packet size=${data.size} codec=0x${
                         codecId.toUInt().toString(16)
@@ -68,7 +68,7 @@ class ScrcpyAudioPlayer(
 
             packetCount += 1
             if (packetCount == 1L || packetCount % 120L == 0L) {
-                Log.i(TAG, "feedPacket(): packets=$packetCount prepared=$prepared size=${data.size}")
+                Logger.i(TAG, "feedPacket(): packets=$packetCount prepared=$prepared size=${data.size}")
             }
 
             if (codecId == Codec.RAW.id) {
@@ -115,7 +115,7 @@ class ScrcpyAudioPlayer(
                 format.setByteBuffer("csd-2", longBuffer(OPUS_SEEK_PREROLL_NS))
             }
             startCodecAndTrack(format)
-        }.onFailure { Log.w(TAG, "prepareOpus failed", it) }
+        }.onFailure { Logger.w(TAG, "prepareOpus failed", it) }
     }
 
     private fun prepareAac(aacConfig: ByteArray) {
@@ -125,7 +125,7 @@ class ScrcpyAudioPlayer(
                 MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, SAMPLE_RATE, CHANNELS)
             format.setByteBuffer("csd-0", ByteBuffer.wrap(aacConfig))
             startCodecAndTrack(format)
-        }.onFailure { Log.w(TAG, "prepareAac failed", it) }
+        }.onFailure { Logger.w(TAG, "prepareAac failed", it) }
     }
 
     private fun prepareFlac(flacConfig: ByteArray) {
@@ -140,7 +140,7 @@ class ScrcpyAudioPlayer(
                 format.setByteBuffer("csd-0", ByteBuffer.wrap(flacConfig))
             }
             startCodecAndTrack(format)
-        }.onFailure { Log.w(TAG, "prepareFlac failed", it) }
+        }.onFailure { Logger.w(TAG, "prepareFlac failed", it) }
     }
 
     /**
@@ -159,7 +159,7 @@ class ScrcpyAudioPlayer(
         mediaCodec = codec
         audioTrack = track
         prepared = true
-        Log.i(TAG, "audio player started: mime=$mime sampleRate=$SAMPLE_RATE ch=$CHANNELS")
+        Logger.i(TAG, "audio player started: mime=$mime sampleRate=$SAMPLE_RATE ch=$CHANNELS")
     }
 
     private fun ensureRawAudioTrack(): AudioTrack? {
@@ -221,14 +221,13 @@ class ScrcpyAudioPlayer(
             )
             .setBufferSizeInBytes(bufferSize)
             .setTransferMode(AudioTrack.MODE_STREAM)
-            .setSessionId(AudioManager.AUDIO_SESSION_ID_GENERATE)
         if (lowLatency)
             trackBuilder.setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
 
         val track = trackBuilder.build()
 
         if (lowLatency) {
-            Log.i(
+            Logger.i(
                 TAG,
                 "low-latency audio requested: nativeSampleRate=$nativeSampleRate streamSampleRate=$SAMPLE_RATE " +
                         "framesPerBurst=$framesPerBurst bufferSize=$bufferSize performanceMode=${track.performanceMode}"

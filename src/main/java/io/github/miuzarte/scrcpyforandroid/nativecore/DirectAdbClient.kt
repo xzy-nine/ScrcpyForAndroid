@@ -3,8 +3,9 @@ package io.github.miuzarte.scrcpyforandroid.nativecore
 import android.content.Context
 import android.os.Build
 import android.util.Base64
-import android.util.Log
+import androidx.core.content.edit
 import kotlinx.coroutines.runBlocking
+import com.xzyht.notifyrelay.base.log.Logger
 import com.xzyht.notifyrelay.domain.feature.scrcpy.model.ScrcpyPreferenceKeys
 import java.io.BufferedInputStream
 import java.io.Closeable
@@ -60,7 +61,7 @@ internal object DirectAdbTransport {
     }
 
     fun connect(host: String, port: Int): DirectAdbConnection {
-        Log.i(TAG, "connect(): opening direct adbd transport to $host:$port")
+        Logger.i(TAG, "connect(): opening direct adbd transport to $host:$port")
         val conn = DirectAdbConnection(
             host,
             port,
@@ -68,7 +69,7 @@ internal object DirectAdbTransport {
             publicKeyX509,
             keyName.ifBlank { DEFAULT_ADB_KEY_NAME })
         conn.handshake()
-        Log.i(TAG, "connect(): handshake success for $host:$port")
+        Logger.i(TAG, "connect(): handshake success for $host:$port")
         return conn
     }
 
@@ -119,14 +120,14 @@ internal object DirectAdbTransport {
                     )
                 )
                 val pub = derivePublicX509(priv)
-                Log.i(
+                Logger.i(
                     TAG,
                     "loadOrCreate(): loaded persisted RSA key pair from prefs, " +
                             "fp=${fingerprint(pub)}"
                 )
                 return Pair(priv, pub)
             } catch (e: Exception) {
-                Log.w(
+                Logger.w(
                     TAG,
                     "loadOrCreate(): failed to load persisted key from prefs, regenerating",
                     e
@@ -138,9 +139,9 @@ internal object DirectAdbTransport {
         val kp = kpg.generateKeyPair()
 
         val privateKeyB64 = Base64.encodeToString(kp.private.encoded, Base64.NO_WRAP)
-        prefs.edit().putString(ScrcpyPreferenceKeys.NATIVE_ADB_PRIVATE_KEY, privateKeyB64).apply()
+        prefs.edit { putString(ScrcpyPreferenceKeys.NATIVE_ADB_PRIVATE_KEY, privateKeyB64) }
 
-        Log.i(
+        Logger.i(
             TAG,
             "loadOrCreate(): generated new RSA key pair and saved to prefs, fp=${fingerprint(kp.public.encoded)}"
         )
@@ -254,7 +255,7 @@ internal class DirectAdbConnection(
      *   ADB frames and dispatch them to logical streams.
      */
     fun handshake() {
-        Log.i(TAG, "handshake(): tcp connect -> $host:$port")
+        Logger.i(TAG, "handshake(): tcp connect -> $host:$port")
         socket.connect(InetSocketAddress(host, port), 10_000)
         socket.tcpNoDelay = true
         socket.soTimeout = 60_000
@@ -393,7 +394,7 @@ internal class DirectAdbConnection(
     fun isAlive(): Boolean {
         val isClosed = socket.isClosed
         val isConnected = socket.isConnected
-        Log.d(TAG, "isClose: $isClosed, isConnected: $isConnected")
+        Logger.d(TAG, "isClose: $isClosed, isConnected: $isConnected")
         return !closed && !isClosed && isConnected
     }
 

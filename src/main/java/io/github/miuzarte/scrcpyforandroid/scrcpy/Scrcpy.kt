@@ -2,9 +2,9 @@ package io.github.miuzarte.scrcpyforandroid.scrcpy
 
 import android.content.Context
 import android.net.Uri
-import android.util.Log
 import android.view.KeyEvent
 import androidx.core.net.toUri
+import com.xzyht.notifyrelay.base.log.Logger
 import io.github.miuzarte.scrcpyforandroid.NativeCoreFacade
 import io.github.miuzarte.scrcpyforandroid.constants.Defaults
 import io.github.miuzarte.scrcpyforandroid.nativecore.AdbSocketStream
@@ -80,7 +80,6 @@ class Scrcpy(
         private const val TAG = "Scrcpy"
 
         const val DEFAULT_SERVER_ASSET = "bin/scrcpy-server-v3.3.4"
-        const val DEFAULT_SERVER_ASSET_NAME = "scrcpy-server-v3.3.4"
         const val DEFAULT_SERVER_VERSION = "3.3.4"
         const val DEFAULT_REMOTE_PATH = "/data/local/tmp/scrcpy-server.jar"
 
@@ -112,7 +111,7 @@ class Scrcpy(
                 throw IllegalStateException("Scrcpy session is already running")
             }
 
-            Log.i(TAG, "Initializing scrcpy session")
+            Logger.i(TAG, "Initializing scrcpy session")
 
             try {
                 // Fix and validate options
@@ -121,7 +120,7 @@ class Scrcpy(
 
                 // Generate session ID
                 val scid = generateScid()
-                Log.d(TAG, "scid=0x${scid.toString(16)}")
+                Logger.d(TAG, "scid=0x${scid.toString(16)}")
 
                 val serverJar = if (customServerUri.isNullOrBlank()) {
                     extractAssetToCache(serverAsset)
@@ -139,10 +138,10 @@ class Scrcpy(
                 // Turn screen off if requested
                 if (options.turnScreenOff) {
                     if (!options.control) {
-                        Log.w(TAG, "start(): turnScreenOff ignored because control is disabled")
+                        Logger.w(TAG, "start(): turnScreenOff ignored because control is disabled")
                     } else {
                         runCatching { session.setDisplayPower(on = false) }
-                            .onFailure { e -> Log.w(TAG, "start(): set display power failed", e) }
+                            .onFailure { e -> Logger.w(TAG, "start(): set display power failed", e) }
                     }
                 }
 
@@ -159,7 +158,7 @@ class Scrcpy(
                 audioPlayer?.release()
                 audioPlayer = null
                 if (info.audioCodecId != 0 && options.audioPlayback) {
-                    Log.i(
+                    Logger.i(
                         TAG,
                         "start(): create audio player codecId=0x${
                             info.audioCodecId.toUInt().toString(16)
@@ -171,10 +170,10 @@ class Scrcpy(
                         player.feedPacket(packet.data, packet.ptsUs, packet.isConfig)
                     }
                 } else {
-                    Log.i(TAG, "start(): audio playback disabled for this session")
+                    Logger.i(TAG, "start(): audio playback disabled for this session")
                 }
 
-                Log.i(
+                Logger.i(
                     TAG, "start(): Session started successfully - device=${info.deviceName}, " +
                             "video=${if (options.video) "${info.codec?.string ?: "null"} ${info.width}x${info.height}" else "off"}, " +
                             "audio=${if (options.audio) options.audioCodec.string else "off"}, " +
@@ -184,7 +183,7 @@ class Scrcpy(
                 return@withLock info
 
             } catch (e: Exception) {
-                Log.e(TAG, "start(): Failed to start scrcpy session", e)
+                Logger.e(TAG, "start(): Failed to start scrcpy session", e)
                 // Clean up resources to avoid leaks
                 runCatching {
                     NativeCoreFacade.onScrcpySessionStopped()
@@ -194,7 +193,7 @@ class Scrcpy(
                     audioPlayer?.release()
                     audioPlayer = null
                 }.onFailure { cleanupError ->
-                    Log.w(TAG, "start(): Cleanup failed during error handling", cleanupError)
+                    Logger.w(TAG, "start(): Cleanup failed during error handling", cleanupError)
                 }
                 isRunning = false
                 _currentSessionState.value = null
@@ -206,11 +205,11 @@ class Scrcpy(
     suspend fun stop(): Boolean = withContext(Dispatchers.IO) {
         lifecycleMutex.withLock {
             if (!isRunning) {
-                Log.w(TAG, "stop(): No active session to stop")
+                Logger.w(TAG, "stop(): No active session to stop")
                 return@withLock false
             }
 
-            Log.i(TAG, "stop(): Stopping scrcpy session")
+            Logger.i(TAG, "stop(): Stopping scrcpy session")
 
             return@withLock try {
                 NativeCoreFacade.onScrcpySessionStopped()
@@ -221,10 +220,10 @@ class Scrcpy(
                 audioPlayer = null
                 isRunning = false
                 _currentSessionState.value = null
-                Log.i(TAG, "stop(): Session stopped successfully")
+                Logger.i(TAG, "stop(): Session stopped successfully")
                 true
             } catch (e: Exception) {
-                Log.e(TAG, "stop(): Failed to stop session", e)
+                Logger.e(TAG, "stop(): Failed to stop session", e)
                 false
             }
         }
@@ -503,7 +502,7 @@ class Scrcpy(
                             task.copy(appLabel = cachedAppsByPackage[task.packageName]?.label)
                         }
                         cachedRecentTasks = parsed
-                        Log.i(TAG, "recentTasks(): parsed count=${parsed.size}")
+                        Logger.i(TAG, "recentTasks(): parsed count=${parsed.size}")
                         parsed
                     }
                 }
@@ -552,13 +551,13 @@ class Scrcpy(
             serverVersion,
         )
 
-        Log.i(TAG, "listOptions(): cmd=$serverCommand")
+        Logger.i(TAG, "listOptions(): cmd=$serverCommand")
         NativeAdbService.shell("$serverCommand 2>&1")
     }
 
     private fun logListPreview(list: ListOptions, countSummary: String, output: String) {
         val preview = output.lineSequence().take(32).joinToString("\n")
-        Log.i(TAG, "listOptions($list): parsed $countSummary, outputPreview=\n$preview")
+        Logger.i(TAG, "listOptions($list): parsed $countSummary, outputPreview=\n$preview")
     }
 
     private fun parseEncoders(output: String): Pair<List<EncoderInfo>, List<EncoderInfo>> {
@@ -718,19 +717,19 @@ class Scrcpy(
             "com.genymobile.scrcpy.Server",
             serverVersion,
         )
-        Log.d(TAG, "Server command: $serverCommand")
+        Logger.d(TAG, "Server command: $serverCommand")
 
         // Execute server (equivalent to sc_adb_execute in C)
-        Log.i(TAG, "executeServer(): Starting scrcpy server")
-        Log.d(TAG, "scrcpy-server args: $serverCommand")
+        Logger.i(TAG, "executeServer(): Starting scrcpy server")
+        Logger.d(TAG, "scrcpy-server args: $serverCommand")
         val sessionInfo = session.start(
             serverCommand = serverCommand,
             scid = scid,
             options = options,
         )
-        Log.i(TAG, "executeServer(): session.start() returned, checking if session is still active")
+        Logger.i(TAG, "executeServer(): session.start() returned, checking if session is still active")
         if (!session.isStarted()) {
-            Log.e(TAG, "executeServer(): WARNING - session was cleared immediately after start()!")
+            Logger.e(TAG, "executeServer(): WARNING - session was cleared immediately after start()!")
         }
         return sessionInfo
     }
@@ -848,7 +847,7 @@ class Scrcpy(
                     val aInput = checkNotNull(audioInput)
                     when (val streamCodecId = aInput.readInt()) {
                         AUDIO_DISABLED -> {
-                            Log.w(TAG, "audio disabled by server")
+                            Logger.w(TAG, "audio disabled by server")
                             if (options.requireAudio) {
                                 throw IllegalStateException(
                                     "Audio is required but was disabled by the server"
@@ -858,7 +857,7 @@ class Scrcpy(
                         }
 
                         AUDIO_ERROR -> {
-                            Log.e(TAG, "audio stream configuration error from server")
+                            Logger.e(TAG, "audio stream configuration error from server")
                             if (options.requireAudio) {
                                 throw IllegalStateException(
                                     "Audio is required but the server failed to configure audio capture"
@@ -868,7 +867,7 @@ class Scrcpy(
                         }
 
                         else -> {
-                            Log.i(
+                            Logger.i(
                                 TAG,
                                 "audio stream codec=0x${streamCodecId.toUInt().toString(16)}"
                             )
@@ -1004,7 +1003,7 @@ class Scrcpy(
                             }
                             Thread.interrupted()
                         } catch (e: Exception) {
-                            Log.w(TAG, "video reader failed", e)
+                            Logger.w(TAG, "video reader failed", e)
                             break
                         }
                     }
@@ -1018,7 +1017,7 @@ class Scrcpy(
             kotlinx.coroutines.runBlocking {
                 mutex.withLock {
                     if (activeSession === sessionToCheck) {
-                        Log.i(TAG, "Session teardown triggered by reader thread")
+                        Logger.i(TAG, "Session teardown triggered by reader thread")
                         stopInternal()
                     }
                 }
@@ -1062,7 +1061,7 @@ class Scrcpy(
                             }
                             Thread.interrupted()
                         } catch (e: Exception) {
-                            Log.w(TAG, "audio reader failed", e)
+                            Logger.w(TAG, "audio reader failed", e)
                             break
                         }
                     }
@@ -1078,7 +1077,7 @@ class Scrcpy(
             try {
                 requireControlWriter().startApp(name)
             } catch (e: IllegalStateException) {
-                Log.w(TAG, "startApp(): control channel not available", e)
+                Logger.w(TAG, "startApp(): control channel not available", e)
                 throw e
             }
         }
@@ -1092,7 +1091,7 @@ class Scrcpy(
             try {
                 requireControlWriter().injectKeycode(action, keycode, repeat, metaState)
             } catch (e: IllegalStateException) {
-                Log.w(TAG, "injectKeycode(): control channel not available", e)
+                Logger.w(TAG, "injectKeycode(): control channel not available", e)
             }
         }
 
@@ -1100,7 +1099,7 @@ class Scrcpy(
             try {
                 requireControlWriter().injectText(text)
             } catch (e: IllegalStateException) {
-                Log.w(TAG, "injectText(): control channel not available", e)
+                Logger.w(TAG, "injectText(): control channel not available", e)
             }
         }
 
@@ -1108,7 +1107,7 @@ class Scrcpy(
             try {
                 requireControlWriter().setClipboard(text, paste)
             } catch (e: IllegalStateException) {
-                Log.w(TAG, "setClipboard(): control channel not available", e)
+                Logger.w(TAG, "setClipboard(): control channel not available", e)
             }
         }
 
@@ -1136,7 +1135,7 @@ class Scrcpy(
                     buttons
                 )
             } catch (e: IllegalStateException) {
-                Log.w(TAG, "injectTouch(): control channel not available", e)
+                Logger.w(TAG, "injectTouch(): control channel not available", e)
             }
         }
 
@@ -1160,7 +1159,7 @@ class Scrcpy(
                     buttons
                 )
             } catch (e: IllegalStateException) {
-                Log.w(TAG, "injectScroll(): control channel not available", e)
+                Logger.w(TAG, "injectScroll(): control channel not available", e)
             }
         }
 
@@ -1168,7 +1167,7 @@ class Scrcpy(
             try {
                 requireControlWriter().pressBackOrTurnScreenOn(action)
             } catch (e: IllegalStateException) {
-                Log.w(TAG, "pressBackOrScreenOn(): control channel not available", e)
+                Logger.w(TAG, "pressBackOrScreenOn(): control channel not available", e)
             }
         }
 
@@ -1176,7 +1175,7 @@ class Scrcpy(
             try {
                 requireControlWriter().setDisplayPower(on)
             } catch (e: IllegalStateException) {
-                Log.w(TAG, "setDisplayPower(): control channel not available", e)
+                Logger.w(TAG, "setDisplayPower(): control channel not available", e)
             }
         }
 
@@ -1241,12 +1240,12 @@ class Scrcpy(
                                 }
                                 serverLogBuffer.addLast(line)
                             }
-                            Log.i(TAG, "[server:$socketName] $line")
+                            Logger.i(TAG, "[server:$socketName] $line")
                         }
                     }
                 } catch (e: Exception) {
                     if (activeSession != null) {
-                        Log.w(TAG, "server log thread failed", e)
+                        Logger.w(TAG, "server log thread failed", e)
                     }
                 }
             }

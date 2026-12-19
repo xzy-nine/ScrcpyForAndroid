@@ -13,8 +13,3 @@ import com.xzyht.notifyrelay.data.config.ScrcpySettingsStore
 /** 读取当前配置；[deviceUuid] 为空时按设备字段取默认值。 */
 internal fun loadScrcpySettings(deviceUuid: String? = null): ScrcpySettings = ScrcpySettingsStore.load(deviceUuid)
 
-/** 保存配置。 */
-internal fun saveScrcpySettings(
-    deviceUuid: String?,
-    settings: ScrcpySettings,
-) = ScrcpySettingsStore.save(deviceUuid, settings)

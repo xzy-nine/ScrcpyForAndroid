@@ -4,13 +4,12 @@ import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaFormat
 import android.media.MediaMuxer
-import android.util.Log
 import android.view.Surface
+import com.xzyht.notifyrelay.base.log.Logger
 import io.github.miuzarte.scrcpyforandroid.NativeCoreFacade
 import io.github.miuzarte.scrcpyforandroid.scrcpy.Shared.Codec
 import java.io.File
 import java.nio.ByteBuffer
-import java.nio.ByteOrder
 
 class NativeMp4Recorder(
     outputFile: File,
@@ -137,7 +136,7 @@ class NativeMp4Recorder(
                 drainAudioEncoderLocked()
                 drainVideoEncoderLocked()
             }.onFailure {
-                Log.w(TAG, "release(): final drain failed", it)
+                Logger.w(TAG, "release(): final drain failed", it)
             }
 
             runCatching { audioDecoder?.stop() }
@@ -200,7 +199,7 @@ class NativeMp4Recorder(
             audioDecoder = codec
             audioDecoderPrepared = true
         }.onFailure {
-            Log.w(TAG, "prepareAudioDecoder(): codec=$inputAudioCodec failed", it)
+            Logger.w(TAG, "prepareAudioDecoder(): codec=$inputAudioCodec failed", it)
         }
     }
 

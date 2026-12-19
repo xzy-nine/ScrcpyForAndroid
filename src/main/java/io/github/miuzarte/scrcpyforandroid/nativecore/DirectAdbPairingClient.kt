@@ -1,8 +1,8 @@
 package io.github.miuzarte.scrcpyforandroid.nativecore
 
 import android.os.Build
-import android.util.Log
 import androidx.annotation.RequiresApi
+import com.xzyht.notifyrelay.base.log.Logger
 import org.conscrypt.Conscrypt
 import java.io.Closeable
 import java.io.DataInputStream
@@ -77,15 +77,15 @@ private class PairingPacketHeader(val version: Byte, val type: Byte, val payload
             val payload = buffer.int
 
             if (version !in MIN_SUPPORTED_KEY_HEADER_VERSION..MAX_SUPPORTED_KEY_HEADER_VERSION) {
-                Log.e(TAG, "header version mismatch: $version")
+                Logger.e(TAG, "header version mismatch: $version")
                 return null
             }
             if (type != Type.SPAKE2_MSG && type != Type.PEER_INFO) {
-                Log.e(TAG, "unknown packet type: $type")
+                Logger.e(TAG, "unknown packet type: $type")
                 return null
             }
             if (payload !in 1..MAX_PAYLOAD_SIZE) {
-                Log.e(TAG, "unsafe payload size: $payload")
+                Logger.e(TAG, "unsafe payload size: $payload")
                 return null
             }
             return PairingPacketHeader(version, type, payload)
@@ -263,7 +263,7 @@ internal class DirectAdbPairingClient(
         val decrypted =
             pairingContext.decrypt(peerMessage) ?: throw AdbInvalidPairingCodeException()
         if (decrypted.size != MAX_PEER_INFO_SIZE) {
-            Log.e(TAG, "invalid peer info size: ${decrypted.size}")
+            Logger.e(TAG, "invalid peer info size: ${decrypted.size}")
             return false
         }
         PeerInfo.readFrom(ByteBuffer.wrap(decrypted).order(ByteOrder.BIG_ENDIAN))
@@ -284,7 +284,7 @@ internal class DirectAdbPairingClient(
             System.loadLibrary("adbpairing")
             true
         }.onFailure {
-            Log.e(TAG, "loadLibrary(adbpairing) failed", it)
+            Logger.e(TAG, "loadLibrary(adbpairing) failed", it)
         }.getOrDefault(false)
     }
 }
