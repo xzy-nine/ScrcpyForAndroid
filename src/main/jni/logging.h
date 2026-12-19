@@ -1,5 +1,5 @@
-#ifndef _LOGGING_H
-#define _LOGGING_H
+#ifndef SCRCPYFORANDROID_LOGGING_H
+#define SCRCPYFORANDROID_LOGGING_H
 
 #include <errno.h>
 #include <string.h>
@@ -28,4 +28,4 @@
 #define LOGE(...)
 #define PLOGE(fmt, args...)
 #endif
-#endif // _LOGGING_H
+#endif // SCRCPYFORANDROID_LOGGING_H
